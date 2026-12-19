@@ -1,5 +1,6 @@
 import AppKit
 import AVKit
+import ImageIO
 import Observation
 import UniformTypeIdentifiers
 
@@ -150,10 +151,16 @@ final class Receiver {
     /// Moves the file into the EdgeDrop folder. Deletes it and returns nil unless it's an image or a video.
     private func save(_ temp: URL, as filename: String) -> Saved? {
         defer { try? FileManager.default.removeItem(at: temp) }   // no-op once moved
+        var filename = filename
         let isMovie = UTType(filenameExtension: (filename as NSString).pathExtension)?.conforms(to: .movie) == true
         var image: NSImage?
         if !isMovie {
-            guard let data = try? Data(contentsOf: temp), let img = NSImage(data: data), img.isValid else { return nil }
+            guard let data = try? Data(contentsOf: temp), let img = NSImage(data: data), img.isValid,
+                  let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
+                  let ext = type.preferredFilenameExtension else { return nil }
+            // The extension comes from the bytes we decoded, not the sender, so an image can't be saved as .html or .command.
+            filename = (filename as NSString).deletingPathExtension + "." + ext
             image = img
         }
         let fm = FileManager.default
@@ -163,6 +170,11 @@ final class Receiver {
             dest = Self.folder.appendingPathComponent(String(UUID().uuidString.prefix(6)) + "-" + filename)
         }
         guard (try? fm.moveItem(at: temp, to: dest)) != nil else { return nil }
+        // Mark it as downloaded from elsewhere, so Gatekeeper checks it like a browser download.
+        var values = URLResourceValues()
+        values.quarantineProperties = [kLSQuarantineAgentNameKey as String: "EdgeDrop",
+                                       kLSQuarantineTypeKey as String: kLSQuarantineTypeOtherDownload as String]
+        try? dest.setResourceValues(values)
         return image.map(Saved.image) ?? .movie(dest)
     }
 
