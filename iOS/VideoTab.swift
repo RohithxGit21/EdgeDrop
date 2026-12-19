@@ -33,7 +33,7 @@ struct VideoTab: View {
             .navigationTitle("Video")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { StatusPill(mac: thrower.sender.connectedMac) }
+                ToolbarItem(placement: .topBarLeading) { StatusPill(link: thrower.sender.link) }
                 ToolbarItem(placement: .topBarTrailing) {
                     PhotosPicker(selection: $item, matching: .videos) { Image(systemName: "plus") }
                 }

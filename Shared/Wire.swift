@@ -9,7 +9,7 @@ enum EffectPhase: Equatable { case flying, landed, failed }
 
 /// Small live messages sent while the finger drags. The photo itself goes as an MC resource.
 struct Wire: Codable {
-    enum Kind: String, Codable { case start, move, end }
+    enum Kind: String, Codable { case start, move, end, hello }
     var kind: Kind
     var id: UUID
     var effect: Effect? = nil
@@ -20,6 +20,8 @@ struct Wire: Codable {
     var committed: Bool? = nil
     var url: String? = nil      // web page to open on the Mac (sent with .end)
     var time: Double? = nil     // video position in seconds when thrown (sent with .end)
+    var proof: Data? = nil      // .hello: the Mac proves it holds the pairing key
+    var key: Data? = nil        // .hello during pairing: the new shared key
 }
 
 /// Resource names carry "id|effect|filename" so the Mac still knows the effect if a live message was lost.

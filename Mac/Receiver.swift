@@ -40,6 +40,8 @@ final class Receiver {
 
     private func handle(_ w: Wire) {
         switch w.kind {
+        case .hello:
+            return   // handled inside PeerLink
         case .start:
             let i = slot(w.id, effect: w.effect)
             if let e = w.effect { transfers[i].effect = e }

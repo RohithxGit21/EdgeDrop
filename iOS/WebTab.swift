@@ -32,7 +32,7 @@ struct WebTab: View {
                 }
                 .navigationTitle("Web")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarLeading) { StatusPill(mac: thrower.sender.connectedMac) } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { StatusPill(link: thrower.sender.link) } }
         }
         // Keep the card picture and the "same spot" link fresh while you scroll.
         .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in web.refresh() }

@@ -55,7 +55,7 @@ struct PhotosTab: View {
             }
             .navigationTitle("EdgeDrop")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { StatusPill(mac: sender.connectedMac) }
+                ToolbarItem(placement: .topBarLeading) { StatusPill(link: sender.link) }
                 ToolbarItem(placement: .topBarTrailing) {
                     PhotosPicker(selection: $items, maxSelectionCount: 30, matching: .images) {
                         Image(systemName: "plus")

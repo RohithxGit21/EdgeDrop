@@ -66,7 +66,7 @@ final class Thrower {
 
         guard commit else {
             sender.link.send(Wire(kind: .end, id: d.transfer, committed: false), reliable: true)
-            if wantsSend { show("No Mac nearby. Open EdgeDrop on your Mac.") }
+            if wantsSend { show(sender.link.isPaired ? "No Mac nearby. Open EdgeDrop on your Mac." : "Pair with your Mac first: tap Pair at the top left.") }
             withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { drag?.location = d.start }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
                 if self?.drag?.transfer == d.transfer { self?.drag = nil }
@@ -224,12 +224,42 @@ struct ProgressRing: View {
     }
 }
 
+/// Connection status, and the place to pair or unpair.
 struct StatusPill: View {
-    let mac: String?
+    let link: PeerLink
+    @State private var asking = false
+    @State private var code = ""
 
     var body: some View {
-        Label(mac ?? "Looking for Mac…", systemImage: mac == nil ? "antenna.radiowaves.left.and.right" : "laptopcomputer")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(mac == nil ? .secondary : Color.green)
+        Group {
+            if let mac = link.connected.first {
+                Menu {
+                    Button("Unpair \(mac)", role: .destructive) { link.unpair() }
+                } label: {
+                    Label(mac, systemImage: "laptopcomputer").foregroundStyle(.green)
+                }
+            } else if link.isPairing {
+                Label("Pairing…", systemImage: "lock.rotation").foregroundStyle(.secondary)
+            } else if link.isPaired {
+                Menu {
+                    Button("Pair with a different Mac") { code = ""; asking = true }
+                    Button("Unpair", role: .destructive) { link.unpair() }
+                } label: {
+                    Label("Looking for Mac…", systemImage: "antenna.radiowaves.left.and.right").foregroundStyle(.secondary)
+                }
+            } else {
+                Button { code = ""; asking = true } label: {
+                    Label(link.pairingFailed ? "Code didn't work. Pair again" : "Pair with Mac", systemImage: "lock.open")
+                }
+            }
+        }
+        .font(.caption.weight(.semibold))
+        .alert("Pair with your Mac", isPresented: $asking) {
+            TextField("6-digit code", text: $code).keyboardType(.numberPad)
+            Button("Pair") { link.pair(code: code) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("On your Mac, click the EdgeDrop icon in the menu bar and choose Pair iPhone. Type the code it shows.")
+        }
     }
 }

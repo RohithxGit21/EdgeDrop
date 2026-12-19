@@ -7,8 +7,16 @@ struct EdgeDropMacApp: App {
 
     var body: some Scene {
         MenuBarExtra("EdgeDrop", systemImage: "iphone.and.arrow.forward") {
-            let peers = app.receiver.link.connected
-            Text(peers.isEmpty ? "Waiting for iPhone…" : "Connected: " + peers.joined(separator: ", "))
+            let link = app.receiver.link
+            let peers = link.connected
+            Text(!peers.isEmpty ? "Connected: " + peers.joined(separator: ", ") : link.isPaired ? "Waiting for iPhone…" : "Not paired yet")
+            if let code = link.pairingCode {
+                Text("Pairing code: \(code)")
+            }
+            Button("Pair iPhone…") { link.startPairing() }
+            Button("Forget Paired iPhones") { link.forgetPhones() }
+                .disabled(!link.isPaired)
+            Divider()
             Button("Open Received Folder") {
                 try? FileManager.default.createDirectory(at: Receiver.folder, withIntermediateDirectories: true)
                 NSWorkspace.shared.open(Receiver.folder)
@@ -52,9 +60,33 @@ struct OverlayView: View {
                 ForEach(Array(receiver.transfers.enumerated()), id: \.element.id) { index, transfer in
                     TransferCard(tr: transfer, screen: geo.size, slot: index)
                 }
+                if let code = receiver.link.pairingCode {
+                    PairingCard(code: code)
+                        .position(x: geo.size.width - 190, y: 110)
+                        .transition(.scale.combined(with: .opacity))
+                }
             }
         }
         .ignoresSafeArea()
+    }
+}
+
+/// Big pairing code in the top-right corner, since the menu closes as soon as you click.
+private struct PairingCard: View {
+    let code: String
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("EdgeDrop pairing code").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+            Text(code.prefix(3) + " " + code.suffix(3))
+                .font(.system(size: 40, weight: .bold, design: .monospaced))
+                .kerning(4)
+            Text("Type it on your iPhone. Expires in 2 minutes.").font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+        .padding(20)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .cyan.opacity(0.5), radius: 20)
+        .accessibilityElement(children: .combine)
     }
 }
 

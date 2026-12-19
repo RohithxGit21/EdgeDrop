@@ -7,9 +7,9 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		AC0000000000000000000001 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000001 /* EdgeDrop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EdgeDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000002 /* EdgeDropMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EdgeDropMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC0000000000000000000001 /* Config/Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -51,7 +51,7 @@
 		A40000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				AC0000000000000000000001 /* Base.xcconfig */,
+				AC0000000000000000000001 /* Config/Base.xcconfig */,
 				A20000000000000000000001 /* Shared */,
 				A20000000000000000000002 /* iOS */,
 				A20000000000000000000003 /* Mac */,
@@ -209,7 +209,8 @@
 			name = Release;
 		};
 		A90000000000000000000003 /* Debug */ = {
-			isa = XCBuildConfiguration; baseConfigurationReference = AC0000000000000000000001;
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC0000000000000000000001 /* Config/Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -235,7 +236,8 @@
 			name = Debug;
 		};
 		A90000000000000000000004 /* Release */ = {
-			isa = XCBuildConfiguration; baseConfigurationReference = AC0000000000000000000001;
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC0000000000000000000001 /* Config/Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -261,7 +263,8 @@
 			name = Release;
 		};
 		A90000000000000000000005 /* Debug */ = {
-			isa = XCBuildConfiguration; baseConfigurationReference = AC0000000000000000000001;
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC0000000000000000000001 /* Config/Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
@@ -287,7 +290,8 @@
 			name = Debug;
 		};
 		A90000000000000000000006 /* Release */ = {
-			isa = XCBuildConfiguration; baseConfigurationReference = AC0000000000000000000001;
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AC0000000000000000000001 /* Config/Base.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
