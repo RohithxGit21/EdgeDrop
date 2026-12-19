@@ -22,6 +22,8 @@ struct Wire: Codable {
     var time: Double? = nil     // video position in seconds when thrown (sent with .end)
     var proof: Data? = nil      // .hello: the Mac proves it holds the pairing key
     var key: Data? = nil        // .hello during pairing: the new shared key
+    var challenge: String? = nil  // .hello from the Mac: the iPhone must answer it with the key
+    var assignedID: String? = nil // .hello during pairing: the iPhone's ID, chosen by the Mac
 }
 
 /// Resource names carry "id|effect|filename" so the Mac still knows the effect if a live message was lost.

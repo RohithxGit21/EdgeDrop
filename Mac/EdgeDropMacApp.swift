@@ -11,7 +11,7 @@ struct EdgeDropMacApp: App {
             let peers = link.connected
             Text(!peers.isEmpty ? "Connected: " + peers.joined(separator: ", ") : link.isPaired ? "Waiting for iPhone…" : "Not paired yet")
             if let code = link.pairingCode {
-                Text("Pairing code: \(code)")
+                Text("Pairing code: \(Trust.display(code))")
             }
             Button("Pair iPhone…") { link.startPairing() }
             Button("Forget Paired iPhones") { link.forgetPhones() }
@@ -78,9 +78,10 @@ private struct PairingCard: View {
     var body: some View {
         VStack(spacing: 6) {
             Text("EdgeDrop pairing code").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
-            Text(code.prefix(3) + " " + code.suffix(3))
-                .font(.system(size: 40, weight: .bold, design: .monospaced))
-                .kerning(4)
+            Text(Trust.display(code))
+                .font(.system(size: 32, weight: .bold, design: .monospaced))
+                .kerning(2)
+                .textSelection(.enabled)
             Text("Type it on your iPhone. Expires in 2 minutes.").font(.system(size: 11)).foregroundStyle(.secondary)
         }
         .padding(20)

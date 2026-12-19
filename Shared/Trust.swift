@@ -4,7 +4,7 @@ import Security
 
 /// Pairing and per-connection proof between an iPhone and its Mac.
 ///
-/// Pairing: the Mac shows a one-time 6-digit code. The iPhone proves it knows the code; the Mac
+/// Pairing: the Mac shows a one-time 12-character code. The iPhone proves it knows the code; the Mac
 /// proves it too and hands over a fresh 256-bit key inside the encrypted session.
 /// After that, every connection is proven with that key, both ways, and nothing else is accepted.
 enum Trust {
@@ -20,7 +20,28 @@ enum Trust {
 
     static let maxAge = 120   // seconds of clock difference / delay allowed
 
-    static func newCode() -> String { String(format: "%06d", Int.random(in: 0...999_999)) }
+    /// 12 characters from 31 easy-to-read symbols (about 59 bits). A short PIN could be cracked offline
+    /// in a second by anyone who catches a pairing invite; this would take years.
+    static let codeAlphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
+    static let codeLength = 12
+
+    static func newCode() -> String {
+        var rng = SystemRandomNumberGenerator()
+        return String((0..<codeLength).map { _ in codeAlphabet.randomElement(using: &rng)! })
+    }
+
+    /// What the user typed, without dashes or spaces, uppercased. Nil unless it's a full, valid code.
+    static func normalize(_ typed: String) -> String? {
+        let code = typed.uppercased().filter { $0 != "-" && !$0.isWhitespace }
+        return code.count == codeLength && code.allSatisfy(codeAlphabet.contains) ? code : nil
+    }
+
+    /// "K7QF9XRM2PNT" -> "K7QF-9XRM-2PNT" for reading.
+    static func display(_ code: String) -> String {
+        stride(from: 0, to: code.count, by: 4).map { i in
+            String(code.dropFirst(i).prefix(4))
+        }.joined(separator: "-")
+    }
     static func newKey() -> Data { SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) } }
     static func codeKey(_ code: String) -> SymmetricKey {
         SymmetricKey(data: SHA256.hash(data: Data("edgedrop-pair|\(code)".utf8)))
@@ -44,6 +65,14 @@ enum Trust {
 
     static func checkHello(_ proof: Data, key: SymmetricKey, mac: String, nonce: String) -> Bool {
         HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: Data(["mac", mac, nonce].joined(separator: "|").utf8), using: key)
+    }
+
+    /// The iPhone's answer to the Mac's challenge: proves it holds the key on this very connection,
+    /// so a recorded invite replayed later gets nowhere.
+    static func answer(key: SymmetricKey, phone: String, challenge: String) -> Data { sign(key, ["phone", phone, challenge]) }
+
+    static func checkAnswer(_ proof: Data, key: SymmetricKey, phone: String, challenge: String) -> Bool {
+        HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: Data(["phone", phone, challenge].joined(separator: "|").utf8), using: key)
     }
 
     private static func fields(_ i: Invite) -> [String] { ["phone", i.phone, i.mac, i.nonce, String(i.ts), String(i.pairing)] }

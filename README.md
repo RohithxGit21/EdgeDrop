@@ -61,14 +61,14 @@ While you drag, the phone streams small position messages (unreliable mode, ~60/
 
 ## Pairing and security
 
-The first time, pair once: on the Mac choose **Pair iPhone…** from the menu bar icon, then on the iPhone tap **Pair with Mac** and type the 6-digit code. After that:
+The first time, pair once: on the Mac choose **Pair iPhone…** from the menu bar icon, then on the iPhone tap **Pair with Mac** and type the 12-character code. After that:
 
-- The Mac only accepts iPhones it has paired with, and the iPhone only connects to its paired Mac. Each connection is proven both ways with an HMAC over a fresh nonce and timestamp, using a 256-bit key exchanged at pairing (`Shared/Trust.swift`).
-- Pairing keys are stored in the Keychain. Codes expire after 2 minutes, work once, and are cancelled after 5 wrong tries.
+- The Mac only accepts iPhones it has paired with, and the iPhone only connects to its paired Mac. Each connection is proven both ways with HMAC-SHA256 under a 256-bit key exchanged at pairing: the iPhone signs a fresh, timestamped invite, the Mac answers with its own proof plus a new challenge, and the iPhone must answer that challenge before the Mac trusts it (`Shared/Trust.swift`). The Mac chooses each iPhone's ID, so pairing can't overwrite another iPhone's key.
+- Pairing keys are stored in the Keychain. Codes expire after 2 minutes, work for one pairing, and are cancelled after 5 wrong tries.
 - Traffic is encrypted by MultipeerConnectivity (`encryptionPreference: .required`).
 - The Mac saves only images (the file extension is taken from the decoded image, not from the sender) and videos, marks received files as downloaded (quarantine), and only opens `http`/`https` links.
 
-Known limit: the pairing step itself is only as strong as the 6-digit code and the 2-minute window. Pair at home, not on a public network.
+The pairing code is 12 characters (about 59 bits), so it can't be brute-forced offline from a captured pairing invite. Known limit: this is not a full PAKE; pair on a network you trust.
 
 ## License
 

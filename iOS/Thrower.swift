@@ -255,7 +255,10 @@ struct StatusPill: View {
         }
         .font(.caption.weight(.semibold))
         .alert("Pair with your Mac", isPresented: $asking) {
-            TextField("6-digit code", text: $code).keyboardType(.numberPad)
+            TextField("XXXX-XXXX-XXXX", text: $code)
+                .keyboardType(.asciiCapable)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
             Button("Pair") { link.pair(code: code) }
             Button("Cancel", role: .cancel) {}
         } message: {

@@ -36,6 +36,7 @@ final class PeerLink: NSObject {
     @ObservationIgnored private var accepted: [MCPeerID: (phone: String, nonce: String, pairing: Bool, key: SymmetricKey)] = [:]
     @ObservationIgnored private var seenNonces: [String: Date] = [:]
     @ObservationIgnored private var failedTries = 0
+    @ObservationIgnored private var awaiting: [MCPeerID: (phone: String, key: SymmetricKey, challenge: String, newKey: Data?)] = [:]
 
     // iPhone side
     @ObservationIgnored private var phoneTrust = PhoneTrust()
@@ -103,8 +104,7 @@ final class PeerLink: NSObject {
 
     /// iPhone: try the code shown on the Mac.
     func pair(code: String) {
-        let digits = code.filter(\.isNumber)
-        guard digits.count == 6 else { pairingFailed = true; return }
+        guard let digits = Trust.normalize(code) else { pairingFailed = true; return }
         pendingCode = digits
         isPairing = true
         pairingFailed = false
@@ -131,6 +131,7 @@ final class PeerLink: NSObject {
         session.disconnect()
         trusted = []
         accepted = [:]
+        awaiting = [:]
         invited = [:]
         updateConnected()
         if let b = browser {
@@ -167,25 +168,40 @@ final class PeerLink: NSObject {
             return false
         }
         seenNonces[invite.nonce] = now
+        if invite.pairing { pairingCode = nil }   // one pairing per code
         accepted[peer] = (invite.phone, invite.nonce, invite.pairing, key)
         return true
     }
 
-    /// Mac: once connected, prove ourselves (and hand over the new key when pairing).
+    /// Mac: once connected, prove ourselves and challenge the iPhone. When pairing, also hand over
+    /// a new key and an iPhone ID that we choose, so nobody can overwrite another iPhone's key.
     private func sendHello(to peer: MCPeerID) {
         guard let a = accepted.removeValue(forKey: peer) else { return }
         var hello = Wire(kind: .hello, id: UUID())
         hello.proof = Trust.helloProof(key: a.key, mac: macTrust.id, nonce: a.nonce)
+        hello.challenge = UUID().uuidString
+        var phone = a.phone, key = a.key, newKey: Data?
         if a.pairing {
-            let newKey = Trust.newKey()
-            macTrust.phones[a.phone] = newKey
-            Keychain.save(macTrust, "mac")
-            hello.key = newKey   // travels inside the encrypted session
-            pairingCode = nil
-            isPaired = true
+            newKey = Trust.newKey()
+            phone = UUID().uuidString
+            key = SymmetricKey(data: newKey!)
+            hello.key = newKey          // travels inside the encrypted session
+            hello.assignedID = phone
         }
+        awaiting[peer] = (phone, key, hello.challenge!, newKey)
         guard let data = try? JSONEncoder().encode(hello) else { return }
         try? session.send(data, toPeers: [peer], with: .reliable)
+    }
+
+    /// Mac: the iPhone answered the challenge. Only now is it trusted (and, when pairing, saved).
+    private func checkAnswer(_ wire: Wire, from peer: MCPeerID) {
+        guard let w = awaiting.removeValue(forKey: peer), let proof = wire.proof,
+              Trust.checkAnswer(proof, key: w.key, phone: w.phone, challenge: w.challenge) else { return }
+        if let newKey = w.newKey {
+            macTrust.phones[w.phone] = newKey
+            Keychain.save(macTrust, "mac")
+            isPaired = true
+        }
         trusted.insert(peer)
         updateConnected()
     }
@@ -193,18 +209,22 @@ final class PeerLink: NSObject {
     // MARK: iPhone: checking the Mac's hello
 
     private func checkHello(_ wire: Wire, from peer: MCPeerID) {
-        guard let sent = invited[peer], let proof = wire.proof,
+        guard let sent = invited[peer], let proof = wire.proof, let challenge = wire.challenge,
               Trust.checkHello(proof, key: sent.key, mac: sent.mac, nonce: sent.nonce) else { return }
         if sent.pairing {
-            guard let key = wire.key, key.count == 32 else { return }
-            phoneTrust.mac = sent.mac
-            phoneTrust.key = key
+            guard let key = wire.key, key.count == 32, let id = wire.assignedID else { return }
+            phoneTrust = PhoneTrust(id: id, mac: sent.mac, key: key)
             Keychain.save(phoneTrust, "phone")
             pendingCode = nil
             isPairing = false
             pairingFailed = false
             isPaired = true
         }
+        guard let key = phoneTrust.key else { return }
+        var reply = Wire(kind: .hello, id: UUID())
+        reply.proof = Trust.answer(key: SymmetricKey(data: key), phone: phoneTrust.id, challenge: challenge)
+        guard let data = try? JSONEncoder().encode(reply) else { return }
+        try? session.send(data, toPeers: [peer], with: .reliable)
         trusted.insert(peer)
         updateConnected()
     }
@@ -219,6 +239,7 @@ extension PeerLink: MCSessionDelegate {
             case .notConnected:
                 self.trusted.remove(peerID)
                 self.accepted[peerID] = nil
+                self.awaiting[peerID] = nil
                 self.invited[peerID] = nil
                 // foundPeer won't fire again for a peer we already saw: restart browsing to reconnect.
                 if let b = self.browser {
@@ -236,7 +257,7 @@ extension PeerLink: MCSessionDelegate {
         guard let wire = try? JSONDecoder().decode(Wire.self, from: data) else { return }
         DispatchQueue.main.async {
             if wire.kind == .hello {
-                if !self.isMac { self.checkHello(wire, from: peerID) }
+                if self.isMac { self.checkAnswer(wire, from: peerID) } else { self.checkHello(wire, from: peerID) }
             } else if self.trusted.contains(peerID) {
                 self.onMessage?(wire)
             }
