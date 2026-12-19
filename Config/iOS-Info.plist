@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>EdgeDrop connects your iPhone and Mac directly to send photos.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>EdgeDrop uses Bluetooth to find your nearby iPhone or Mac.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_edgedrop._tcp</string>
+		<string>_edgedrop._udp</string>
+	</array>
+</dict>
+</plist>

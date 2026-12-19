@@ -1,0 +1,5 @@
+// Shared settings. Put your own Team ID and bundle prefix in Config/Local.xcconfig (not committed).
+// See Config/Local.xcconfig.example.
+BUNDLE_ID_PREFIX = com.example
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

@@ -1,0 +1,10 @@
+# Your Team ID and bundle prefix
+Config/Local.xcconfig
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+
+.DS_Store
